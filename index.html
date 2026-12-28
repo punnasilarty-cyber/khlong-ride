@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ปั่นริมคลอง</title>
+<meta name="claude:search" content="ปั่นริมคลอง (Khlong Ride) is an anime-look 3D bicycle delivery game down a wet, winding hillside road after rain, beside a stepped Thai canal, with rice terraces, a river valley, stilt houses, a temple and flowering trees. The player steers, drifts through bends, jumps obstacles, collects mangoes and makes deliveries. Missions, a mango shop with upgrades and bike colours, ranks and badges. Solo endless ride, or a live 1,500 m race with friends on the same page. Keyboard, touch or tilt.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chonburi&family=Mitr:wght@400;500;600&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#1a72c4;color:#fff;font-family:Mitr,'Noto Sans Thai',system-ui,sans-serif;font-weight:500;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:rgba(14,32,72,.72);border-radius:14px;padding:10px 18px}
+button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.main{background:#ffc93c;color:#3a1d14;font-size:1.4rem;font-weight:600;padding:12px 44px;box-shadow:0 5px 0 #c98a12}
+.main:active,.buy:active{transform:translateY(3px);box-shadow:0 2px 0 #c98a12}
+.screen,.hud,#touch,#paused{display:none;position:fixed}
+[data-mode=title] #title,[data-mode=over] #over{display:flex}
+[data-mode=ride] .hud{display:block}
+.screen{inset:0;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:14px;padding:max(24px,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right)) max(8vh,env(safe-area-inset-bottom)) max(6vw,env(safe-area-inset-left));background:linear-gradient(to top,rgba(10,24,60,.75),transparent 60%);text-shadow:0 2px 8px rgba(0,20,60,.6)}
+.screen button{text-shadow:none}
+h1,h2,h3{font-family:Chonburi,Mitr,'Noto Serif Thai',serif;font-weight:400}
+h1{font-size:clamp(3rem,11vw,7rem);line-height:1.3;color:#fff6dc;text-shadow:0 4px 0 #c8371f,0 9px 22px rgba(10,24,60,.55)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.help{font-size:.95rem;line-height:1.7;max-width:34em}
+#over{align-items:center;justify-content:center;background:rgba(10,24,60,.5)}
+#over h2{font-size:clamp(2rem,6vw,3rem);line-height:1.4}
+#over{overflow-y:auto}#done{color:#ffd23f}#left{width:min(420px,86vw);color:#3a1d14;text-shadow:none}
+#fscore{font-size:3.6rem;color:#ffd23f;line-height:1.1}
+.hud{text-shadow:2px 0 #142450,-2px 0 #142450,0 2px #142450,0 -2px #142450,1.5px 1.5px #142450,-1.5px 1.5px #142450,1.5px -1.5px #142450,-1.5px -1.5px #142450,0 4px 10px rgba(10,30,70,.6);pointer-events:none}
+#tl{left:max(16px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top))}
+#score{font-size:2.3rem;line-height:1.1}
+#tr{right:max(70px,calc(env(safe-area-inset-right) + 70px));top:max(12px,env(safe-area-inset-top));text-align:right;font-size:1.2rem}
+#hearts{color:#ff7a8a;font-size:1.6rem;letter-spacing:3px}
+#speed{left:max(16px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom))}
+#kmh{font-size:2.8rem}
+#pause{pointer-events:auto;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:48px;height:48px;padding:0}
+#chain{font-size:1.25rem;color:#ffd23f}
+#toast{position:fixed;left:0;right:0;top:19%;text-align:center;font-size:clamp(1.3rem,4vw,2rem);text-shadow:2px 0 #142450,-2px 0 #142450,0 -2px #142450,0 3px #142450,2px 2px #142450,-2px 2px #142450;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;padding:0 16px}
+#toast.on{opacity:1;transform:none}
+#touch{inset:auto 0 0 0;justify-content:space-between;align-items:flex-end;padding:0 max(14px,env(safe-area-inset-right)) max(62px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));pointer-events:none}
+#touch div{display:flex;gap:10px}
+#touch button{pointer-events:auto;width:clamp(54px,16.5vw,72px);height:clamp(54px,16.5vw,72px);border-radius:50%;font-size:1.15rem;padding:0;background:rgba(14,32,72,.45);touch-action:none}
+@media (pointer:coarse){[data-mode=ride] #touch{display:flex}.keys{display:none}}
+@media (pointer:fine){.thumbs{display:none}}
+#paused{inset:0;place-content:center;gap:16px;text-align:center;background:rgba(10,24,60,.28);font-size:2rem;text-shadow:0 2px 8px rgba(0,20,60,.8)}
+.fx{font-size:1rem;justify-content:center}.fx button[aria-pressed=false]{opacity:.65}#title .fx{justify-content:flex-start}#paused p{font-size:1rem}
+#pgoals{width:min(420px,86vw);margin:auto;color:#3a1d14;text-shadow:none;text-align:left}
+#have{font-size:1.05rem;color:#9ff0b0}
+.menu button{background:#fff4d6;color:#3a1d14;box-shadow:0 4px 0 #d8b98a;min-height:46px}.menu button:active{transform:translateY(3px);box-shadow:0 1px 0 #d8b98a}
+.purse{font-size:1.05rem}.purse b{color:#ffd23f}
+/* หน้าต่าง: กระดาษครีมหัวแดงแบบป้ายร้านไทย */
+#sheet{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:rgba(10,24,60,.6);padding:12px}
+#sheet[hidden],.panel[hidden]{display:none}
+.panel{width:min(620px,100%);max-height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;background:#fff4d6;color:#3a1d14;border-radius:20px;box-shadow:0 8px 0 #a92c18}
+.panel header{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;background:#d8432f;color:#fff6dc;padding:10px 12px 10px 20px}
+.panel h2{font-size:1.75rem;line-height:1.5;flex:1}.panel h3{font-size:1.25rem;line-height:1.5;margin:18px 0 8px}.panel section{padding:4px 20px 22px}
+.x{width:44px;height:44px;padding:0;font-size:1.2rem;background:#a92c18}
+.panel small,.goal small{font-size:.85rem;font-weight:400;color:#7a4a35;display:block}
+.goal{background:#fffaf0;border-radius:12px;padding:10px 14px;margin-top:8px;font-size:1rem}.line{display:flex;justify-content:space-between;gap:12px}.line b{color:#b5341d;white-space:nowrap}
+.bar{height:9px;border-radius:9px;background:#ead7ad;overflow:hidden;margin:6px 0 4px}.bar i{display:block;height:100%;background:#2f9e5b;border-radius:9px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.swatch{background:#fffaf0;padding:10px 4px;display:grid;justify-items:center;gap:2px;font-size:.95rem}.swatch i{width:38px;height:38px;border-radius:50%;box-shadow:inset 0 -6px 0 rgba(0,0,0,.14)}.swatch.on{box-shadow:inset 0 0 0 3px #2f9e5b}.swatch.dear{opacity:.55}
+.up{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fffaf0;border-radius:12px;padding:10px 14px;margin-top:8px}.up strong{font-weight:600}.pips{color:#d8432f;margin-left:8px;letter-spacing:2px}
+.buy{background:#ffc93c;color:#3a1d14;box-shadow:0 4px 0 #c98a12;white-space:nowrap;min-width:112px}.buy:disabled{background:#e4d2aa;box-shadow:none;color:#7a5a40;cursor:default}
+#rank{font-family:Chonburi,Mitr,serif;font-size:1.7rem;line-height:1.5;color:#b5341d;margin-top:10px}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:14px}#stats div{background:#fffaf0;border-radius:12px;padding:8px 14px}#stats b{font-size:1.25rem;font-weight:600}
+#badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.badge{border-radius:12px;padding:10px 14px;background:#ead7ad;opacity:.7}.badge.got{background:#2f9e5b;color:#fff;opacity:1}.badge.got small{color:#eafff0}.badge strong{font-weight:600}
+#p-set label{display:flex;align-items:center;gap:14px;margin:12px 0}#p-set label span{width:4.5em}#p-set input{flex:1;height:32px;accent-color:#d8432f;touch-action:pan-x}#p-set .row button{background:#fffaf0;color:#3a1d14;min-height:46px;box-shadow:0 3px 0 #d8b98a}
+.paused .hud,.paused #touch{display:none!important}#paused .main{justify-self:center}#paused{overflow-y:auto;padding:12px}
+@media (max-width:480px){.menu{gap:7px}.menu button{padding:10px 12px;font-size:.95rem}.help{font-size:.9rem;line-height:1.55}}
+@media (max-height:480px){#over #left{display:none}#fscore{font-size:2.6rem}#over{justify-content:center!important}#pgoals,#left{width:min(760px,92vw);display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#paused .goal,#over .goal{padding:6px 10px;font-size:.85rem}.goal small{display:none}#over .menu,#over #done{font-size:.9rem}h1{font-size:3rem}.screen{gap:8px;padding-bottom:max(14px,env(safe-area-inset-bottom))}.help{font-size:.85rem;line-height:1.5}#paused{gap:8px;font-size:1.3rem}#over{justify-content:flex-start}}
+.paused #paused{display:grid}
+#gaps{white-space:pre-line;font-size:1rem;line-height:1.5}.race #hearts{color:#ffd23f;letter-spacing:0}
+#tags{position:fixed;inset:0;overflow:hidden;pointer-events:none}.tag{position:absolute;left:0;top:0;font-size:.95rem;white-space:nowrap;text-shadow:1.5px 0 #142450,-1.5px 0 #142450,0 1.5px #142450,0 -1.5px #142450}.tag[hidden],.only-race,#board{display:none}.paused #tags,[data-mode=title] #tags,[data-mode=over] #tags{display:none}
+.race .only-race{display:block}.race #left,.race #fscore,.race .solo,.race #pgoals,.race #done{display:none!important}.race #board{display:block;width:min(420px,86vw);color:#3a1d14;text-shadow:none}
+.mate{display:flex;align-items:center;gap:12px;background:#fffaf0;border-radius:12px;padding:8px 14px;margin-top:8px}.mate span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mate i{width:24px;height:24px;border-radius:50%}.mate small{color:#7a4a35}.mate.me{box-shadow:inset 0 0 0 3px #2f9e5b}.mate b{min-width:1.2em;font-weight:600}
+.who{display:flex;align-items:center;gap:12px;margin:16px 0 14px}.who input{flex:1;min-width:0;font:inherit;font-size:1rem;color:#3a1d14;background:#fffaf0;border:2px solid #d8b98a;border-radius:12px;padding:9px 12px;user-select:text;-webkit-user-select:text;touch-action:auto}.who input:disabled{opacity:.6}#pnote{margin-top:14px;font-size:1rem}.main:disabled{opacity:.55;cursor:default}
+@media (max-height:480px){.race #board{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(620px,92vw)}#board .mate{margin:0;padding:4px 12px;font-size:.9rem}}
+[data-mode=over] #toast{display:none}
+#pinvite{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}#pinvite[hidden]{display:none}#plink{flex:1 1 220px;min-width:0;font:inherit;font-size:.9rem;font-weight:400;color:#3a1d14;background:#fffaf0;border:2px solid #d8b98a;border-radius:12px;padding:9px 12px;user-select:text;-webkit-user-select:text;touch-action:auto}#pinvite .buy{min-width:0}
+#load{position:fixed;inset:0;display:grid;place-content:center;background:#1a72c4;font-size:1.4rem;text-align:center;padding:24px}
+</style>
+</head>
+<body data-mode="load">
+<canvas id="c"></canvas>
+<div class="hud" id="tl"><div id="score">0</div><div>มะม่วง <span id="mango">0</span></div><div id="have"></div><div id="chain"></div></div>
+<div class="hud" id="tr"><div id="hearts"></div><div id="next"></div><div id="gaps"></div></div>
+<div id="tags" aria-hidden="true"></div>
+<div class="hud" id="speed"><span id="kmh">0</span> กม./ชม.</div>
+<button class="hud" id="pause" type="button" aria-label="หยุดพัก">❚❚</button>
+<div id="toast" role="status"></div>
+<div id="touch"><div><button type="button" data-k="left" aria-label="เลี้ยวซ้าย">◀</button><button type="button" data-k="right" aria-label="เลี้ยวขวา">▶</button></div><div><button type="button" data-k="drift">ไถล</button><button type="button" data-k="fast">เร่ง</button><button type="button" data-k="jump">โดด</button></div></div>
+<main class="screen" id="title">
+  <h1>ปั่นริมคลอง</h1>
+  <p class="help">ฝนเพิ่งหยุด ของต้องถึงบ้านก่อนค่ำ<br>
+  <span class="keys">← → เลี้ยว · ↑ เร่ง · ↓ ชะลอ · Space กระโดด<br>กด Shift ค้างพร้อมเลี้ยวเพื่อไถลเข้าโค้ง ปล่อยแล้วได้แรงส่ง</span><span class="thumbs">ปัดขึ้นเพื่อโดด<br>กดไถลค้างพร้อมเลี้ยว ปล่อยแล้วได้แรงส่ง</span><br>
+  ควายกระโดดข้ามไม่ได้ ต้องหลบ · เก็บน้ำอ้อยและร่มเป็นตัวช่วย</p>
+  <button class="main" id="go" type="button">ออกปั่น</button>
+  <div class="row menu"><button type="button" data-open="party">ปั่นกับเพื่อน<span id="pcount"></span></button><button type="button" data-open="goals">ภารกิจ</button><button type="button" data-open="shop">ร้านค้า</button><button type="button" data-open="book">สมุดบันทึก</button><button type="button" data-open="set">ตั้งค่า</button></div>
+  <p class="purse"><span id="myrank"></span> · มะม่วงในกระเป๋า <b data-bag>0</b></p>
+</main>
+<section class="screen" id="over">
+  <h2 id="otitle">วันนี้พอแค่นี้</h2>
+  <div id="fscore">0</div>
+  <p class="solo">ระยะทาง <span id="fdist"></span> · มะม่วง <span id="fmango"></span></p>
+  <p id="fbest"></p>
+  <div id="done"></div>
+  <div id="left"></div>
+  <div id="board"></div>
+  <button class="main" id="again" type="button">ปั่นอีกรอบ</button>
+  <div class="row menu"><button type="button" data-open="shop">ร้านค้า (<span data-bag>0</span>)</button><button type="button" id="home">หน้าแรก</button></div>
+</section>
+<div id="paused"><b>พักก่อน</b><button class="main" id="resume" type="button">ปั่นต่อ</button><p class="only-race">เพื่อนยังปั่นต่ออยู่ เวลาไม่หยุดนะ</p><div id="pgoals"></div><div class="row menu fx"><button type="button" data-open="set">ตั้งค่า</button><button type="button" id="quit">กลับหน้าแรก</button></div><div class="row fx"><button type="button" data-fx="ao"></button><button type="button" data-fx="beam"></button><button type="button" data-fx="relief"></button></div><p class="keys">ระหว่างปั่น กด 1 2 3 เพื่อเปิดปิดเทียบภาพ</p></div>
+<div id="sheet" hidden>
+  <div class="panel" id="p-party" role="dialog" aria-label="ปั่นกับเพื่อน" hidden><header><h2>ปั่นกับเพื่อน</h2><button class="x" type="button" aria-label="ปิด">✕</button></header><section><label class="who"><span>ชื่อของคุณ</span><input id="pname" type="text" maxlength="14" autocomplete="off"></label><div class="row"><button class="buy" id="pjoin" type="button">เข้าร่วม</button><button class="buy go" id="pstart" type="button">เริ่มแข่ง</button></div><div id="pinvite" hidden><input id="plink" type="text" readonly aria-label="ลิงก์ชวนเพื่อน"><button class="buy" id="pcopy" type="button">คัดลอกลิงก์</button><button class="buy" id="pshare" type="button">แชร์</button></div><p id="pnote" role="status"></p><p><small id="pway"></small></p><div id="plist"></div><p style="margin-top:14px"><small>แข่งกัน 1,500 เมตรบนถนนเส้นเดียวกัน ล้มแล้วลุกปั่นต่อได้ อัปเกรดไม่มีผลตอนแข่ง ทุกคนที่เข้าร่วมจะเห็นชื่อที่คุณใส่</small></p><p id="pip" hidden><small>เครื่องของผู้เล่นต่อถึงกันโดยตรง จึงอาจเห็น IP ของกันและกัน ส่งลิงก์ให้คนรู้จักเท่านั้น</small></p></section></div>
+  <div class="panel" id="p-goals" role="dialog" aria-label="ภารกิจ" hidden><header><h2>ภารกิจ</h2><button class="x" type="button" aria-label="ปิด">✕</button></header><section><div id="goals"></div><p style="margin-top:14px"><small>ทำเสร็จแล้วได้มะม่วงทันที และมีภารกิจใหม่มาแทน</small></p></section></div>
+  <div class="panel" id="p-shop" role="dialog" aria-label="ร้านค้า" hidden><header><h2>ร้านค้า</h2><span>มะม่วง <b data-bag>0</b></span><button class="x" type="button" aria-label="ปิด">✕</button></header><section><h3>อัปเกรด</h3><div id="ups"></div><h3>สีจักรยาน</h3><div class="swatches" id="paints"></div><h3>ผ้าขาวม้า</h3><div class="swatches" id="scarves"></div></section></div>
+  <div class="panel" id="p-book" role="dialog" aria-label="สมุดบันทึก" hidden><header><h2>สมุดบันทึก</h2><button class="x" type="button" aria-label="ปิด">✕</button></header><section><div id="rank"></div><div id="rankbar"></div><div id="stats"></div><h3>ตรา</h3><div id="badges"></div></section></div>
+  <div class="panel" id="p-set" role="dialog" aria-label="ตั้งค่า" hidden><header><h2>ตั้งค่า</h2><button class="x" type="button" aria-label="ปิด">✕</button></header><section><h3>เสียง</h3><label><span>ดนตรี</span><input id="vm" type="range" min="0" max="100"></label><label><span>เสียงเกม</span><input id="vs" type="range" min="0" max="100"></label><div class="row"><button id="snd" type="button">เสียง: เปิด</button></div><h3>ภาพ</h3><div class="row"><button type="button" data-fx="ao"></button><button type="button" data-fx="beam"></button><button type="button" data-fx="relief"></button></div><div class="thumbs"><h3>บังคับ</h3><div class="row"><button id="tilt" type="button">เลี้ยวด้วยการเอียง: ปิด</button></div></div><p style="margin-top:16px"><small>ความคืบหน้าเก็บไว้ในเบราว์เซอร์ของเครื่องนี้</small></p></section></div>
+</div>
+<div id="load">กำลังเตรียมเกม…</div>
+<script type="module">
+import('./js/main.js').catch(e => { console.error(e); document.getElementById('load').textContent = 'เปิดเกมไม่ได้ ลองโหลดหน้าใหม่ หรือใช้ Chrome, Safari, Edge, Firefox รุ่นใหม่'; });
+</script>
+</body>
+</html>
